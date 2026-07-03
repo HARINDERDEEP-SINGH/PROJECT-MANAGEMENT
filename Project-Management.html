@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Management — Weather Forecast &amp; Data Viz Project Board</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg: #17130F;
+    --panel: #211B16;
+    --panel-raised: #2B241D;
+    --grid: #423A30;
+    --ink: #F3EBE1;
+    --ink-muted: #B3A794;
+    --ink-faint: #766A58;
+
+    --sun: #E8895C;      
+    --sun-dark: #F7C9A8;
+    --sky: #5CC1BD;      
+    --storm: #E96C81;    
+    --leaf: #85C46E;     
+    --twilight: #B08EE0; 
+
+    --radius: 0px;
+    --mono: 'Roboto Mono', monospace;
+    --display: 'Poppins', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection{ background: #2E4E4C; color: var(--ink); }
+  button{ font-family: inherit; }
+  input, textarea, select{ font-family: var(--body); }
+
+  header.top{
+    padding: 26px 36px 20px;
+    background: var(--panel);
+    border-bottom: 2px solid var(--grid);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .brand{ display: flex; align-items: center; gap: 14px; }
+  .brand-mark{
+    width: 44px; height: 44px;
+    border-radius: 0;
+    border: 2px solid var(--grid);
+    background: var(--sun);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .brand h1{
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 22px;
+    margin: 0;
+  }
+  .brand .sub{
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    margin-top: 3px;
+  }
+
+  .header-stats{ display: flex; gap: 30px; align-items: flex-end; }
+  .stat{ text-align: right; }
+  .stat .num{ font-family: var(--display); font-size: 26px; font-weight: 700; line-height: 1; color: var(--sky); }
+  .stat .lbl{ font-family: var(--mono); font-size: 10.5px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+  .progress-wrap{ min-width: 190px; }
+  .progress-track{ height: 8px; border-radius: 0; background: var(--panel-raised); border: 2px solid var(--grid); margin-top: 8px; overflow: hidden; }
+  .progress-fill{ height: 100%; background: var(--sky); transition: width .4s ease; }
+
+  .toolbar{
+    padding: 16px 36px;
+    background: var(--panel);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    border-bottom: 2px solid var(--grid);
+  }
+  .toolbar .spacer{ flex: 1; }
+
+  select, .ghost-input{
+    background: var(--panel-raised);
+    border: 2px solid var(--grid);
+    color: var(--ink);
+    padding: 9px 12px;
+    font-size: 13px;
+    border-radius: var(--radius);
+  }
+  select:focus, .ghost-input:focus, button:focus-visible{
+    outline: 2px solid var(--sky);
+    outline-offset: 1px;
+  }
+
+  .btn{
+    font-family: var(--body);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: var(--radius);
+    border: 2px solid var(--grid);
+    background: var(--panel-raised);
+    color: var(--ink);
+    cursor: pointer;
+    transition: .15s border-color, .15s background;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn:hover{ border-color: var(--ink-faint); background: var(--grid); }
+  .btn.primary{ background: var(--sun); color: #1D130A; border-color: var(--sun); }
+  .btn.primary:hover{ background: #F0A57D; }
+  .btn.danger{ color: var(--storm); }
+  .btn.danger:hover{ border-color: var(--storm); background: #3A2027; }
+
+  .team-strip{ display: flex; align-items: center; gap: 8px; }
+  .avatar{
+    width: 32px; height: 32px; border-radius: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: #fff;
+    cursor: pointer;
+    border: 2px solid var(--panel);
+    margin-left: -6px;
+    position: relative;
+    transition: .15s transform;
+  }
+  .avatar:first-child{ margin-left: 0; }
+  .avatar:hover{ transform: translateY(-3px); z-index: 2; }
+  .avatar.active{ outline: 2px solid var(--sky); outline-offset: 2px; }
+
+  .board{
+    display: grid;
+    grid-template-columns: repeat(4, minmax(260px, 1fr));
+    gap: 18px;
+    padding: 22px 36px 60px;
+    align-items: start;
+  }
+  .column{
+    background: var(--panel);
+    border: 2px solid var(--grid);
+    border-radius: var(--radius);
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  .column-head{
+    padding: 14px 16px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 2px solid var(--grid);
+  }
+  .column-title{ display: flex; align-items: center; gap: 8px; }
+  .column-title h3{ font-family: var(--display); font-size: 14px; font-weight: 600; margin: 0; }
+  .col-count{
+    font-family: var(--mono); font-size: 11px; color: var(--ink-muted);
+    background: var(--panel-raised); padding: 2px 9px; border-radius: 0; border: 1px solid var(--grid);
+  }
+
+  .card-list{ padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 80px; flex: 1; }
+  .card-list.drag-over{ background: #223A38; outline: 2px dashed var(--sky); outline-offset: -4px; border-radius: var(--radius); }
+
+  .empty-slot{
+    font-family: var(--mono); font-size: 11px; color: var(--ink-faint);
+    text-align: center; padding: 18px 8px;
+    border: 1px dashed var(--grid); border-radius: var(--radius);
+  }
+
+  .card{
+    background: var(--panel-raised);
+    border: 2px solid var(--grid);
+    border-radius: var(--radius);
+    padding: 12px 13px 11px;
+    cursor: grab;
+    transition: .15s border-color, .15s box-shadow;
+  }
+  .card:hover{ border-color: var(--sky); box-shadow: 4px 4px 0 rgba(92,193,189,0.25); }
+  .card.dragging{ opacity: .35; }
+
+  .card-top{ display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+  .card-id{ font-family: var(--mono); font-size: 10px; color: var(--ink-faint); }
+  .priority-tag{
+    font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: .6px;
+    padding: 2px 8px; border-radius: 0; white-space: nowrap; border: 1px solid;
+  }
+  .priority-high{ background: #3A2027; color: var(--storm); border-color: var(--storm); }
+  .priority-medium{ background: #3A2618; color: var(--sun-dark); border-color: var(--sun); }
+  .priority-low{ background: #223420; color: var(--leaf); border-color: var(--leaf); }
+
+  .card-title{ font-size: 13.5px; font-weight: 600; line-height: 1.4; margin-bottom: 9px; color: var(--ink); }
+  .card-bottom{ display: flex; align-items: center; justify-content: space-between; }
+  .card-due{ font-family: var(--mono); font-size: 10.5px; color: var(--ink-muted); display: flex; align-items: center; gap: 5px; }
+  .card-due.overdue{ color: var(--storm); font-weight: 600; }
+  .card-avatar{ width: 23px; height: 23px; border-radius: 0; font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; }
+  .card-unassigned{ width: 23px; height: 23px; border-radius: 0; border: 1.5px dashed var(--ink-faint); }
+
+  .overlay{
+    position: fixed; inset: 0;
+    background: rgba(43, 36, 32, 0.35);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 50; padding: 20px;
+  }
+  .hidden{ display: none !important; }
+  .modal{
+    background: var(--panel);
+    border: 2px solid var(--grid);
+    width: 480px; max-width: 100%;
+    border-radius: 0;
+    max-height: 88vh; overflow-y: auto;
+    box-shadow: 8px 8px 0 rgba(0,0,0,0.35);
+  }
+  .modal-head{
+    padding: 18px 22px;
+    border-bottom: 2px solid var(--grid);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-head h2{ font-family: var(--display); font-size: 16px; margin: 0; }
+  .modal-close{ background: none; border: none; color: var(--ink-muted); font-size: 20px; cursor: pointer; line-height: 1; padding: 4px; }
+  .modal-close:hover{ color: var(--ink); }
+
+  .modal-body{ padding: 20px 22px 6px; display: flex; flex-direction: column; gap: 16px; }
+  .field label{
+    display: block; font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--ink-muted); margin-bottom: 7px;
+  }
+  .field input[type=text], .field textarea, .field select, .field input[type=date]{
+    width: 100%; background: var(--panel-raised); border: 2px solid var(--grid); color: var(--ink);
+    padding: 10px 12px; border-radius: var(--radius); font-size: 13.5px;
+  }
+  .field textarea{ resize: vertical; min-height: 64px; }
+  .row2{ display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .modal-footer{
+    padding: 18px 22px 22px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    border-top: 2px solid var(--grid); margin-top: 16px;
+  }
+
+  .status-picker{ display: flex; gap: 8px; flex-wrap: wrap; }
+  .status-pill{
+    font-family: var(--mono); font-size: 11px; padding: 8px 12px; border-radius: 0;
+    border: 2px solid var(--grid); background: var(--panel-raised); color: var(--ink-muted); cursor: pointer;
+  }
+  .status-pill.selected{ border-color: var(--sky); color: #0F1F1E; background: var(--sky); }
+
+  footer.foot{
+    padding: 18px 36px 40px;
+    font-family: var(--mono); font-size: 10.5px; color: var(--ink-faint);
+    display: flex; justify-content: space-between; border-top: 2px solid var(--grid);
+  }
+
+  @media (max-width: 980px){
+    .board{ grid-template-columns: 1fr; }
+    header.top{ flex-direction: column; align-items: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="brand-mark">🌤️</div>
+    <div>
+      <h1>Project Management</h1>
+      <div class="sub">Weather Forecast &amp; Data Visualization — Project Board</div>
+    </div>
+  </div>
+  <div class="header-stats">
+    <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Tasks logged</div></div>
+    <div class="stat"><div class="num" id="statDone">0</div><div class="lbl">Completed</div></div>
+    <div class="stat progress-wrap">
+      <div class="lbl" style="text-align:left">Overall progress — <span id="statPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <button class="btn primary" id="btnNewTask">+ New task</button>
+  <select id="filterAssignee"><option value="all">All members</option></select>
+  <select id="filterPriority">
+    <option value="all">All priorities</option>
+    <option value="high">High</option>
+    <option value="medium">Medium</option>
+    <option value="low">Low</option>
+  </select>
+  <input class="ghost-input" id="searchBox" type="text" placeholder="Search tasks…" style="min-width:180px;">
+  <div class="spacer"></div>
+  <div class="team-strip" id="teamStrip"></div>
+  <button class="btn" id="btnAddMember">+ Member</button>
+</div>
+
+<main class="board" id="board"></main>
+
+<footer class="foot">
+  <span>Drag any card to move it between stages. Data only lives in this browser tab.</span>
+  <span id="clock"></span>
+</footer>
+
+<div class="overlay hidden" id="taskOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">New task</h2>
+      <button class="modal-close" id="closeModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="taskTitle">Title</label>
+        <input type="text" id="taskTitle" maxlength="90" placeholder="e.g. Plot the rainfall chart">
+      </div>
+      <div class="field">
+        <label for="taskDesc">Description</label>
+        <textarea id="taskDesc" placeholder="Add any detail the team should know…"></textarea>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="taskAssignee">Assignee</label>
+          <select id="taskAssignee"></select>
+        </div>
+        <div class="field">
+          <label for="taskDue">Due date</label>
+          <input type="date" id="taskDue">
+        </div>
+      </div>
+      <div class="field">
+        <label>Priority</label>
+        <div class="status-picker" id="priorityPicker">
+          <div class="status-pill" data-val="low">Low</div>
+          <div class="status-pill" data-val="medium">Medium</div>
+          <div class="status-pill" data-val="high">High</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <div class="status-picker" id="statusPicker"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn danger hidden" id="btnDeleteTask">Delete task</button>
+      <div style="flex:1"></div>
+      <button class="btn" id="btnCancel">Cancel</button>
+      <button class="btn primary" id="btnSaveTask">Save task</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="memberOverlay">
+  <div class="modal" style="width:360px;">
+    <div class="modal-head">
+      <h2>Add team member</h2>
+      <button class="modal-close" id="closeMemberModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="memberName">Name</label>
+        <input type="text" id="memberName" maxlength="24" placeholder="e.g. Priya Nair">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div style="flex:1"></div>
+      <button class="btn" id="btnCancelMember">Cancel</button>
+      <button class="btn primary" id="btnSaveMember">Add member</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var COLORS = ['#E8895C', '#5CC1BD', '#B08EE0', '#E96C81', '#85C46E', '#6FB8B0'];
+
+  var STATUSES = [
+    { key: 'backlog',    label: 'Backlog',     dot: '#766A58' },
+    { key: 'inprogress', label: 'In Progress', dot: '#E8895C' },
+    { key: 'review',     label: 'Review',      dot: '#B08EE0' },
+    { key: 'done',       label: 'Done',        dot: '#85C46E' }
+  ];
+
+  var members = [
+    { id: 'm1', name: 'Aditi Sharma', color: COLORS[0] },
+    { id: 'm2', name: 'Karan Verma',  color: COLORS[1] },
+    { id: 'm3', name: 'Meera Joseph', color: COLORS[2] }
+  ];
+
+  var tasks = [
+    { id: 'TCK-001', title: 'Collect weather API data', desc: 'Pull daily temperature, rainfall and humidity data for 10 cities from a free weather API.', assignee: 'm1', due: '2026-06-17', priority: 'high', status: 'done' },
+    { id: 'TCK-002', title: 'Clean and organise the raw data', desc: 'Remove duplicate rows and fix missing values before charting anything.', assignee: 'm3', due: '2026-06-19', priority: 'medium', status: 'done' },
+    { id: 'TCK-003', title: 'Sketch the dashboard layout', desc: 'Rough wireframe of where the charts, cards and filters will sit on the page.', assignee: 'm2', due: '2026-06-21', priority: 'medium', status: 'done' },
+    { id: 'TCK-004', title: 'Build the temperature trend chart', desc: 'Line chart showing daily high and low temperature using Chart.js.', assignee: 'm1', due: '2026-06-24', priority: 'high', status: 'inprogress' },
+    { id: 'TCK-005', title: 'Build the rainfall bar chart', desc: 'Bar chart showing rainfall in millimetres for each day.', assignee: 'm3', due: '2026-06-26', priority: 'medium', status: 'inprogress' },
+    { id: 'TCK-006', title: 'Add colour-coded humidity heatmap', desc: 'Small grid that turns from light to dark blue as humidity rises.', assignee: 'm2', due: '2026-06-28', priority: 'low', status: 'inprogress' },
+    { id: 'TCK-007', title: 'Add 7-day forecast cards', desc: 'One card per day with a weather icon, and the high/low temperature.', assignee: 'm2', due: '2026-06-29', priority: 'medium', status: 'review' },
+    { id: 'TCK-008', title: 'Add a city search box', desc: 'Let the user type any city name and reload the charts for it.', assignee: null, due: '2026-07-01', priority: 'medium', status: 'review' },
+    { id: 'TCK-009', title: 'Make the dashboard mobile friendly', desc: 'Test the layout on a phone screen and fix any overlapping charts.', assignee: 'm3', due: '2026-07-02', priority: 'low', status: 'backlog' },
+    { id: 'TCK-010', title: 'Write the project report', desc: 'Document where the data came from, which charts were used, and what we learned.', assignee: 'm1', due: '2026-07-04', priority: 'high', status: 'backlog' }
+  ];
+
+  var taskCounter = tasks.length + 1;
+  var editingTaskId = null;          
+  var activeMemberFilter = 'all';    
+  var selectedPriorityDraft = 'medium';
+  var selectedStatusDraft = 'backlog';
+
+  function initials(name) {
+    var parts = name.trim().split(/\s+/);
+    var short = '';
+    for (var i = 0; i < parts.length && i < 2; i++) {
+      short += parts[i][0];
+    }
+    return short.toUpperCase();
+  }
+
+  function memberById(id) {
+    for (var i = 0; i < members.length; i++) {
+      if (members[i].id === id) return members[i];
+    }
+    return null;
+  }
+
+  var board = document.getElementById('board');
+  var teamStrip = document.getElementById('teamStrip');
+  var filterAssignee = document.getElementById('filterAssignee');
+  var filterPriority = document.getElementById('filterPriority');
+  var searchBox = document.getElementById('searchBox');
+
+  function renderTeamStrip() {
+    teamStrip.innerHTML = '';
+    members.forEach(function (m) {
+      var el = document.createElement('div');
+      el.className = 'avatar' + (activeMemberFilter === m.id ? ' active' : '');
+      el.style.background = m.color;
+      el.textContent = initials(m.name);
+      el.title = m.name + ' — click to filter the board by this person';
+      el.addEventListener('click', function () {
+        activeMemberFilter = (activeMemberFilter === m.id) ? 'all' : m.id;
+        filterAssignee.value = activeMemberFilter;
+        renderAll();
+      });
+      teamStrip.appendChild(el);
+    });
+  }
+
+  function renderAssigneeOptions(selectEl, includeAllOption) {
+    var current = selectEl.value;
+    selectEl.innerHTML = '';
+
+    if (includeAllOption) {
+      var allOpt = document.createElement('option');
+      allOpt.value = 'all';
+      allOpt.textContent = 'All members';
+      selectEl.appendChild(allOpt);
+    }
+
+    var noneOpt = document.createElement('option');
+    noneOpt.value = '';
+    noneOpt.textContent = 'Unassigned';
+    selectEl.appendChild(noneOpt);
+
+    members.forEach(function (m) {
+      var opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.name;
+      selectEl.appendChild(opt);
+    });
+
+    if (current) selectEl.value = current;
+  }
+
+  function taskMatchesFilters(t) {
+    if (activeMemberFilter !== 'all' && t.assignee !== activeMemberFilter) return false;
+    if (filterPriority.value !== 'all' && t.priority !== filterPriority.value) return false;
+
+    var q = searchBox.value.trim().toLowerCase();
+    if (q) {
+      var inTitle = t.title.toLowerCase().indexOf(q) !== -1;
+      var inDesc = (t.desc || '').toLowerCase().indexOf(q) !== -1;
+      if (!inTitle && !inDesc) return false;
+    }
+    return true;
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+
+  function isOverdue(t) {
+    if (!t.due || t.status === 'done') return false;
+    var today = new Date(new Date().toDateString());
+    return new Date(t.due + 'T00:00:00') < today;
+  }
+
+  function escapeHtml(s) {
+    var div = document.createElement('div');
+    div.textContent = s;
+    return div.innerHTML;
+  }
+
+  function renderCard(t) {
+    var card = document.createElement('div');
+    card.className = 'card';
+    card.draggable = true;
+    card.dataset.id = t.id;
+
+    card.addEventListener('dragstart', function (e) {
+      card.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', t.id);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    card.addEventListener('dragend', function () {
+      card.classList.remove('dragging');
+    });
+    card.addEventListener('click', function () {
+      openTaskModal(t.id);
+    });
+
+    var assignee = memberById(t.assignee);
+    var overdue = isOverdue(t);
+
+    var avatarHtml = assignee
+      ? '<span class="card-avatar" style="background:' + assignee.color + '" title="' + escapeHtml(assignee.name) + '">' + initials(assignee.name) + '</span>'
+      : '<span class="card-unassigned" title="Unassigned"></span>';
+
+    var dueHtml = t.due
+      ? (overdue ? '⚠ ' : '') + fmtDate(t.due)
+      : 'No due date';
+
+    card.innerHTML =
+      '<div class="card-top">' +
+        '<span class="card-id">' + t.id + '</span>' +
+        '<span class="priority-tag priority-' + t.priority + '">' + t.priority + '</span>' +
+      '</div>' +
+      '<div class="card-title">' + escapeHtml(t.title) + '</div>' +
+      '<div class="card-bottom">' +
+        '<span class="card-due ' + (overdue ? 'overdue' : '') + '">' + dueHtml + '</span>' +
+        avatarHtml +
+      '</div>';
+
+    return card;
+  }
+
+  function renderBoard() {
+    board.innerHTML = '';
+
+    STATUSES.forEach(function (st) {
+      var col = document.createElement('div');
+      col.className = 'column';
+
+      var colTasks = tasks.filter(function (t) {
+        return t.status === st.key && taskMatchesFilters(t);
+      });
+
+      col.innerHTML =
+        '<div class="column-head">' +
+          '<div class="column-title">' +
+            '<span class="col-dot" style="width:8px;height:8px;border-radius:0;display:inline-block;background:' + st.dot + '"></span>' +
+            '<h3>' + st.label + '</h3>' +
+          '</div>' +
+          '<span class="col-count">' + colTasks.length + '</span>' +
+        '</div>';
+
+      var list = document.createElement('div');
+      list.className = 'card-list';
+      list.dataset.status = st.key;
+
+      list.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        list.classList.add('drag-over');
+      });
+      list.addEventListener('dragleave', function () {
+        list.classList.remove('drag-over');
+      });
+      list.addEventListener('drop', function (e) {
+        e.preventDefault();
+        list.classList.remove('drag-over');
+        var id = e.dataTransfer.getData('text/plain');
+        var task = tasks.find(function (t) { return t.id === id; });
+        if (task && task.status !== st.key) {
+          task.status = st.key;
+          renderAll();
+        }
+      });
+
+      if (colTasks.length === 0) {
+        var empty = document.createElement('div');
+        empty.className = 'empty-slot';
+        empty.textContent = 'No tasks here yet — drag one in, or add a new task.';
+        list.appendChild(empty);
+      } else {
+        colTasks.forEach(function (t) {
+          list.appendChild(renderCard(t));
+        });
+      }
+
+      col.appendChild(list);
+      board.appendChild(col);
+    });
+  }
+
+  function renderStats() {
+    var total = tasks.length;
+    var done = tasks.filter(function (t) { return t.status === 'done'; }).length;
+    var pct = total ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statDone').textContent = done;
+    document.getElementById('statPct').textContent = pct + '%';
+    document.getElementById('progressFill').style.width = pct + '%';
+  }
+
+  function renderAll() {
+    renderTeamStrip();
+    renderAssigneeOptions(filterAssignee, true);
+    filterAssignee.value = activeMemberFilter;
+    renderBoard();
+    renderStats();
+  }
+
+  var taskOverlay = document.getElementById('taskOverlay');
+  var modalTitle = document.getElementById('modalTitle');
+  var taskTitleInput = document.getElementById('taskTitle');
+  var taskDescInput = document.getElementById('taskDesc');
+  var taskAssigneeSelect = document.getElementById('taskAssignee');
+  var taskDueInput = document.getElementById('taskDue');
+  var priorityPicker = document.getElementById('priorityPicker');
+  var statusPicker = document.getElementById('statusPicker');
+  var btnDeleteTask = document.getElementById('btnDeleteTask');
+
+  function buildStatusPicker() {
+    statusPicker.innerHTML = '';
+    STATUSES.forEach(function (st) {
+      var pill = document.createElement('div');
+      pill.className = 'status-pill';
+      pill.dataset.val = st.key;
+      pill.textContent = st.label;
+      pill.addEventListener('click', function () {
+        selectedStatusDraft = st.key;
+        Array.prototype.forEach.call(statusPicker.children, function (c) {
+          c.classList.toggle('selected', c.dataset.val === st.key);
+        });
+      });
+      statusPicker.appendChild(pill);
+    });
+  }
+  buildStatusPicker();
+
+  Array.prototype.forEach.call(priorityPicker.children, function (pill) {
+    pill.addEventListener('click', function () {
+      selectedPriorityDraft = pill.dataset.val;
+      Array.prototype.forEach.call(priorityPicker.children, function (c) {
+        c.classList.toggle('selected', c === pill);
+      });
+    });
+  });
+
+  function openTaskModal(taskId) {
+    editingTaskId = taskId || null;
+    renderAssigneeOptions(taskAssigneeSelect, false);
+
+    if (taskId) {
+      var t = tasks.find(function (x) { return x.id === taskId; });
+      modalTitle.textContent = t.id + ' — Edit task';
+      taskTitleInput.value = t.title;
+      taskDescInput.value = t.desc || '';
+      taskAssigneeSelect.value = t.assignee || '';
+      taskDueInput.value = t.due || '';
+      selectedPriorityDraft = t.priority;
+      selectedStatusDraft = t.status;
+      btnDeleteTask.classList.remove('hidden');
+    } else {
+      modalTitle.textContent = 'New task';
+      taskTitleInput.value = '';
+      taskDescInput.value = '';
+      taskAssigneeSelect.value = activeMemberFilter !== 'all' ? activeMemberFilter : '';
+      taskDueInput.value = '';
+      selectedPriorityDraft = 'medium';
+      selectedStatusDraft = 'backlog';
+      btnDeleteTask.classList.add('hidden');
+    }
+
+    Array.prototype.forEach.call(priorityPicker.children, function (c) {
+      c.classList.toggle('selected', c.dataset.val === selectedPriorityDraft);
+    });
+    Array.prototype.forEach.call(statusPicker.children, function (c) {
+      c.classList.toggle('selected', c.dataset.val === selectedStatusDraft);
+    });
+
+    taskOverlay.classList.remove('hidden');
+    taskTitleInput.focus();
+  }
+
+  function closeTaskModal() {
+    taskOverlay.classList.add('hidden');
+    editingTaskId = null;
+  }
+
+  document.getElementById('btnNewTask').addEventListener('click', function () { openTaskModal(null); });
+  document.getElementById('closeModal').addEventListener('click', closeTaskModal);
+  document.getElementById('btnCancel').addEventListener('click', closeTaskModal);
+  taskOverlay.addEventListener('click', function (e) {
+    if (e.target === taskOverlay) closeTaskModal();
+  });
+
+  document.getElementById('btnSaveTask').addEventListener('click', function () {
+    var title = taskTitleInput.value.trim();
+    if (!title) {
+      taskTitleInput.style.borderColor = '#E96C81';
+      taskTitleInput.focus();
+      return;
+    }
+
+    var payload = {
+      title: title,
+      desc: taskDescInput.value.trim(),
+      assignee: taskAssigneeSelect.value || null,
+      due: taskDueInput.value || null,
+      priority: selectedPriorityDraft,
+      status: selectedStatusDraft
+    };
+
+    if (editingTaskId) {
+      var existing = tasks.find(function (x) { return x.id === editingTaskId; });
+      for (var key in payload) {
+        existing[key] = payload[key];
+      }
+    } else {
+      var newId = 'TCK-' + String(taskCounter).padStart(3, '0');
+      taskCounter = taskCounter + 1;
+      payload.id = newId;
+      tasks.push(payload);
+    }
+
+    closeTaskModal();
+    renderAll();
+  });
+
+  btnDeleteTask.addEventListener('click', function () {
+    if (!editingTaskId) return;
+    tasks = tasks.filter(function (t) { return t.id !== editingTaskId; });
+    closeTaskModal();
+    renderAll();
+  });
+
+  taskTitleInput.addEventListener('input', function () {
+    taskTitleInput.style.borderColor = '';
+  });
+
+  var memberOverlay = document.getElementById('memberOverlay');
+  var memberNameInput = document.getElementById('memberName');
+
+  document.getElementById('btnAddMember').addEventListener('click', function () {
+    memberNameInput.value = '';
+    memberOverlay.classList.remove('hidden');
+    memberNameInput.focus();
+  });
+  document.getElementById('closeMemberModal').addEventListener('click', function () {
+    memberOverlay.classList.add('hidden');
+  });
+  document.getElementById('btnCancelMember').addEventListener('click', function () {
+    memberOverlay.classList.add('hidden');
+  });
+  memberOverlay.addEventListener('click', function (e) {
+    if (e.target === memberOverlay) memberOverlay.classList.add('hidden');
+  });
+
+  document.getElementById('btnSaveMember').addEventListener('click', function () {
+    var name = memberNameInput.value.trim();
+    if (!name) {
+      memberNameInput.focus();
+      return;
+    }
+    var color = COLORS[members.length % COLORS.length];
+    var newId = 'm' + (members.length + 1) + '_' + Date.now().toString(36).slice(-3);
+    members.push({ id: newId, name: name, color: color });
+    memberOverlay.classList.add('hidden');
+    renderAll();
+  });
+
+  filterAssignee.addEventListener('change', function () {
+    activeMemberFilter = filterAssignee.value;
+    renderAll();
+  });
+  filterPriority.addEventListener('change', renderAll);
+  searchBox.addEventListener('input', renderBoard);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      closeTaskModal();
+      memberOverlay.classList.add('hidden');
+    }
+  });
+
+  function tickClock() {
+    var el = document.getElementById('clock');
+    var now = new Date();
+    el.textContent =
+      now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) +
+      ' · ' +
+      now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  }
+  tickClock();
+  setInterval(tickClock, 30000);
+
+  renderAll();
+
+})();
+</script>
+</body>
+</html>
